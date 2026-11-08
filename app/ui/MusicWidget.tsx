@@ -48,9 +48,11 @@ function loadSpotifyApi() {
 /* ---------- Playlist range (the visitor's choice, remembered in this browser) ---------- */
 
 type Range = "week" | "month";
-const RANGES: { id: Range; label: string; days: number }[] = [
-  { id: "week", label: "Past week", days: 7 },
-  { id: "month", label: "Past month", days: 30 },
+const RANGES: { id: Range; label: string; empty: string; start: (today: string) => string }[] = [
+  // The last 7 days, today included.
+  { id: "week", label: "Past week", empty: "the past week", start: (today) => daysBefore(today, 6) },
+  // The current calendar month (e.g. all of November so far), not the last 30 days.
+  { id: "month", label: "This month", empty: "this month", start: (today) => `${today.slice(0, 7)}-01` },
 ];
 const RANGE_KEY = "music-playlist-range";
 const rangeListeners = new Set<() => void>();
@@ -92,6 +94,11 @@ type Status = "loading" | "playing" | "paused" | "blocked";
 
 /** Spotify sends no "ended" event, so move on when a track is this close to its end. */
 const END_MARGIN_MS = 1500;
+/**
+ * Progress updates arrive irregularly, so the last one before a track ends can be a few
+ * seconds out. A track that stops (or snaps back to 0) after being this close counts as ended.
+ */
+const ENDED_SLACK_MS = 5000;
 
 export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[]; serverToday: string }) {
   const range = useSyncExternalStore(subscribeRange, readRange, () => "week" as Range);
@@ -99,8 +106,8 @@ export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[
   const today = useSyncExternalStore(noopSubscribe, localToday, () => serverToday);
 
   const playable = songs.filter((s) => spotifyUri(s.spotifyUrl));
-  const days = RANGES.find((r) => r.id === range)!.days;
-  const cutoff = daysBefore(today, days - 1);
+  const rangeInfo = RANGES.find((r) => r.id === range)!;
+  const cutoff = rangeInfo.start(today);
   const inRange = playable.filter((s) => s.date >= cutoff && s.date <= today);
   // Nothing in this range: fall back to the latest song so there's always music.
   const playlist = inRange.length > 0 ? inRange : playable.slice(0, 1);
@@ -121,6 +128,9 @@ export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[
   const loadedUriRef = useRef<string | null>(null);
   const playOnReadyRef = useRef(false);
   const endTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Set once a track has ended and we've moved on, so the old track's trailing updates
+  // don't skip again. Cleared when the next track is actually playing.
+  const advancedRef = useRef(false);
   const showButtonRef = useRef<HTMLButtonElement>(null);
   const hideButtonRef = useRef<HTMLButtonElement>(null);
   // "Play the next song", kept current for the Spotify listeners (registered once).
@@ -205,6 +215,17 @@ export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[
           }
         });
 
+        // The last update while playing, to tell "finished" apart from "paused by the visitor".
+        let last = { position: 0, duration: 0 };
+        const advance = () => {
+          clearTimeout(endTimerRef.current);
+          endTimerRef.current = undefined;
+          if (advancedRef.current) return;
+          advancedRef.current = true;
+          // Next song in the playlist, wrapping to the first; a one-song playlist repeats.
+          nextRef.current();
+        };
+
         controller.addListener("playback_update", (e) => {
           const { isPaused, position, duration } = e.data;
           const playing = !isPaused && position > 0;
@@ -214,17 +235,28 @@ export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[
           }
           setStatus((s) => (playing ? "playing" : s === "blocked" ? s : "paused"));
 
-          if (!isPaused && duration > 0 && position >= duration - END_MARGIN_MS) {
-            // Near the end: queue the next song.
-            endTimerRef.current ??= setTimeout(() => {
+          const nearEnd = duration > 0 && position >= duration - END_MARGIN_MS;
+          if (playing && !nearEnd) advancedRef.current = false; // the new track is under way
+
+          if (!isPaused) {
+            if (nearEnd) {
+              // Near the end: queue the next song.
+              endTimerRef.current ??= setTimeout(advance, Math.max(0, duration - position) + 300);
+            } else if (endTimerRef.current) {
+              // Seeked back: cancel the queued skip.
+              clearTimeout(endTimerRef.current);
               endTimerRef.current = undefined;
-              nextRef.current();
-            }, Math.max(0, duration - position) + 300);
-          } else if (endTimerRef.current && position < duration - END_MARGIN_MS) {
-            // Seeked back: cancel the queued skip.
-            clearTimeout(endTimerRef.current);
-            endTimerRef.current = undefined;
+            }
+            last = { position, duration };
+            return;
           }
+
+          // Paused. Either the track finished (Spotify stops at the end, sometimes jumping
+          // back to 0) or the visitor paused it.
+          const wasNearEnd = last.duration > 0 && last.position >= last.duration - ENDED_SLACK_MS;
+          const finished = nearEnd || (wasNearEnd && position === 0);
+          last = { position: 0, duration: 0 };
+          if (finished) advance();
         });
       });
     });
@@ -355,7 +387,7 @@ export default function MusicWidget({ songs, serverToday }: { songs: MusicEntry[
 
         {usingFallback && (
           <p className="border-b border-line px-3 py-1.5 text-xs text-muted">
-            No songs in the {range === "week" ? "past week" : "past month"} — playing my latest.
+            No songs {rangeInfo.empty} — playing my latest.
           </p>
         )}
 

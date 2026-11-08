@@ -5,7 +5,8 @@ import MusicWidget from "../ui/MusicWidget";
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  // A day of slack beyond a month, so visitors ahead of UTC still get a full "Past month".
+  // Enough to cover the visitor's whole calendar month ("This month"), with a day of slack
+  // for time zones; the widget filters by the visitor's own date.
   const recent = await getRecentMusic(31);
   const songs = recent.length > 0 ? recent : await getMusic(1);
 
