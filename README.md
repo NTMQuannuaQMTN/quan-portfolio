@@ -2,10 +2,9 @@
 
 Personal portfolio + blog with a Facebook-style profile page and an admin panel.
 
-- `/` — profile with tabs: Blogs, About, Education, Projects, Experiences, plus the
-  "My music of the day" card and a floating player that autoplays the latest song.
+- `/` — profile with tabs: Blogs, About, Education, Projects, Experiences.
 - `/blog/[slug]` — a blog post (Markdown).
-- `/admin` — edit everything: profile, sections, blog posts, music of the day.
+- `/admin` — edit everything: profile, sections, and blog posts.
 
 ## Set up Supabase
 
@@ -38,13 +37,3 @@ npm run dev
 ```
 
 Open http://localhost:3000 and http://localhost:3000/admin.
-
-## Music of the day
-
-Paste a Spotify share link in **Admin → Music of the day**. The title, artist and cover are
-filled in automatically, and the newest song plays in the corner widget via the Spotify embed.
-
-- Spotify only plays a **30-second preview** to visitors who aren't logged in to Spotify in
-  that browser; logged-in visitors hear the full song.
-- Browsers may block autoplay until the visitor interacts with the page. The widget tries to
-  play straight away and otherwise starts on the first click or key press.

@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { FileText, Music, PenSquare } from "lucide-react";
+import { FileText, PenSquare } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { getBlogs, getMusic, getSite } from "@/lib/content";
-import { formatDate } from "@/lib/format";
+import { getBlogs, getSite } from "@/lib/content";
 import PageTitle from "../ui/PageTitle";
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [site, posts, music] = await Promise.all([getSite(), getBlogs(), getMusic()]);
-  const [today] = music;
+  const [site, posts] = await Promise.all([getSite(), getBlogs()]);
   const published = posts.filter((p) => p.published).length;
 
   const stats = [
@@ -23,13 +21,6 @@ export default async function AdminHome() {
       <PageTitle title={`Hi, ${site.profile.name.split(" ").at(-1)}`} subtitle="What would you like to update today?" />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/admin/music" className="group rounded-xl border border-line bg-card p-5 transition hover:border-accent">
-          <Music className="text-accent" />
-          <p className="mt-3 font-semibold group-hover:text-accent">Set music of the day</p>
-          <p className="mt-1 text-sm text-muted">
-            {today ? `Now: ${today.title} — ${today.artist} (${formatDate(today.date)})` : "No song set yet."}
-          </p>
-        </Link>
         <Link href="/admin/blogs/new" className="group rounded-xl border border-line bg-card p-5 transition hover:border-accent">
           <PenSquare className="text-accent" />
           <p className="mt-3 font-semibold group-hover:text-accent">Write a new post</p>

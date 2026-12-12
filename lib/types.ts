@@ -91,15 +91,3 @@ export type BlogPost = {
   createdAt: string;
   updatedAt: string;
 };
-
-export type MusicEntry = {
-  id: string;
-  /** YYYY-MM-DD, the day this was the song of the day */
-  date: string;
-  spotifyUrl: string;
-  title: string;
-  artist: string;
-  coverUrl: string;
-  note: string;
-  createdAt: string;
-};

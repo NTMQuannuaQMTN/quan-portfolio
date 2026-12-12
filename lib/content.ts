@@ -3,7 +3,7 @@ import { db, dbRead, supabaseConfigured } from "./supabase";
 import { seedSite } from "./seed";
 import { dateFromMonth, monthFromDate, type Period } from "./period";
 import type { ListSection } from "./schemas";
-import type { BlogPost, MusicEntry, Profile, SiteData, SkillCategory } from "./types";
+import type { BlogPost, Profile, SiteData, SkillCategory } from "./types";
 
 /* Column names in Supabase ↔ field names in the app. */
 
@@ -272,65 +272,3 @@ export async function deleteBlog(id: string) {
   if (error) throw error;
 }
 
-/* ---------- Music ---------- */
-
-function toMusic(row: Row): MusicEntry {
-  return {
-    id: String(row.id),
-    date: String(row.day),
-    spotifyUrl: String(row.spotify_url),
-    title: String(row.title),
-    artist: String(row.artist ?? ""),
-    coverUrl: String(row.cover_url ?? ""),
-    note: String(row.note ?? ""),
-    createdAt: String(row.created_at),
-  };
-}
-
-/** Newest first. */
-export async function getMusic(limit = 50): Promise<MusicEntry[]> {
-  if (!supabaseConfigured) return [];
-  const { data, error } = await dbRead()
-    .from("music")
-    .select("*")
-    .order("day", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return data.map(toMusic);
-}
-
-/** Songs from the last `days` days (by song date), newest first. */
-export async function getRecentMusic(days: number): Promise<MusicEntry[]> {
-  if (!supabaseConfigured) return [];
-  const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-  const { data, error } = await dbRead()
-    .from("music")
-    .select("*")
-    .gte("day", since)
-    .order("day", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) throw error;
-  return data.map(toMusic);
-}
-
-export async function upsertMusic(entry: Omit<MusicEntry, "id" | "createdAt"> & { id?: string }) {
-  const row = {
-    day: entry.date,
-    spotify_url: entry.spotifyUrl,
-    title: entry.title,
-    artist: entry.artist,
-    cover_url: entry.coverUrl,
-    note: entry.note,
-  };
-  const { error } = entry.id
-    ? await db().from("music").update(row).eq("id", entry.id)
-    : await db().from("music").insert(row);
-  if (error) throw error;
-}
-
-export async function deleteMusic(id: string) {
-  const { error } = await db().from("music").delete().eq("id", id);
-  if (error) throw error;
-}
