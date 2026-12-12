@@ -1,6 +1,6 @@
-import { getMusic, getPublishedBlogs, getSite } from "@/lib/content";
+import { getPublishedBlogs, getSite } from "@/lib/content";
 import ProfileHeader, { TABS, type TabId } from "../ui/ProfileHeader";
-import { IntroCard, MusicCard } from "../ui/Sidebar";
+import { IntroCard } from "../ui/Sidebar";
 import {
   AboutPanel,
   BlogsPanel,
@@ -17,7 +17,7 @@ export default async function HomePage({
   const { tab: rawTab } = await searchParams;
   const tab: TabId = TABS.find((t) => t.id === rawTab)?.id ?? "blogs";
 
-  const [site, posts, music] = await Promise.all([getSite(), getPublishedBlogs(), getMusic(6)]);
+  const [site, posts] = await Promise.all([getSite(), getPublishedBlogs()]);
 
   return (
     <div className="min-h-screen pb-28">
@@ -26,7 +26,6 @@ export default async function HomePage({
       <main className="mx-auto mt-4 grid w-full gap-4 px-4 sm:px-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:px-10 xl:grid-cols-[400px_minmax(0,1fr)]">
         <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <IntroCard site={site} />
-          <MusicCard music={music} />
         </aside>
 
         <div className="min-w-0">
