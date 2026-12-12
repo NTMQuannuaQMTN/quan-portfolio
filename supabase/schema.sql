@@ -152,29 +152,12 @@ create table if not exists public.blogs (
 create index if not exists blogs_published_idx on public.blogs (published, created_at desc);
 
 -- -----------------------------------------------------------------------------
--- Music of the day (Spotify)
--- -----------------------------------------------------------------------------
-create table if not exists public.music (
-  id           uuid primary key default gen_random_uuid(),
-  day          date not null default current_date,
-  spotify_url  text not null check (spotify_url ~ '^https://open\.spotify\.com/'),
-  title        text not null,
-  artist       text not null default '',
-  cover_url    text not null default '',     -- auto-filled from Spotify when added
-  note         text not null default '',
-  created_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now()
-);
--- Newest day first; several songs on one day are ordered by created_at.
-create index if not exists music_day_idx on public.music (day desc, created_at desc);
-
--- -----------------------------------------------------------------------------
 -- updated_at triggers
 -- -----------------------------------------------------------------------------
 do $$
 declare t text;
 begin
-  foreach t in array array['profile','education','experiences','projects','skills','journey','blogs','music']
+  foreach t in array array['profile','education','experiences','projects','skills','journey','blogs']
   loop
     execute format('drop trigger if exists %I_updated_at on public.%I', t, t);
     execute format(
@@ -189,7 +172,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profile','education','experiences','projects','skills','journey','music']
+  foreach t in array array['profile','education','experiences','projects','skills','journey']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "Public read" on public.%I', t);

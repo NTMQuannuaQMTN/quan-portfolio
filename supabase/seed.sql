@@ -1,7 +1,7 @@
 -- =============================================================================
 -- quan-portfolio — initial content (generated from lib/seed.ts)
 -- Run AFTER schema.sql. It clears the content tables first, so only run it on a
--- fresh database (blogs and music are left untouched).
+-- fresh database (blogs are left untouched).
 -- =============================================================================
 
 begin;

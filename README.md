@@ -10,7 +10,7 @@ Personal portfolio + blog with a Facebook-style profile page and an admin panel.
 
 1. Create a project at https://supabase.com.
 2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables
-   (`profile`, `education`, `experiences`, `projects`, `skills`, `journey`, `blogs`, `music`),
+   (`profile`, `education`, `experiences`, `projects`, `skills`, `journey`, `blogs`),
    read-only RLS policies and the public `media` storage bucket.
 3. Then run [`supabase/seed.sql`](supabase/seed.sql) to load your current portfolio content
    (run it only once, on a fresh database: it replaces the list tables).
